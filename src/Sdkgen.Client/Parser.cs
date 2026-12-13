@@ -156,7 +156,10 @@ public class Parser
         }
         else if (value is DateTime dateTime)
         {
-            return dateTime.ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture);
+            // a value without time zone is treated as UTC since RFC 3339 requires an offset
+            var zoned = dateTime.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dateTime, DateTimeKind.Utc) : dateTime;
+
+            return zoned.ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture);
         }
         else if (value is DateTimeOffset dateTimeOffset)
         {
