@@ -10,7 +10,7 @@
 
 namespace Sdkgen.Client.Exception.Authenticator;
 
-public class AccessTokenRequestException : System.Exception
+public class AccessTokenRequestException : ClientException
 {
     public AccessTokenRequestException()
     {

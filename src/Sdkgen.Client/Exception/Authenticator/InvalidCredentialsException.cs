@@ -10,7 +10,7 @@
 
 namespace Sdkgen.Client.Exception.Authenticator;
 
-public class InvalidCredentialsException : System.Exception
+public class InvalidCredentialsException : ClientException
 {
     public InvalidCredentialsException()
     {
