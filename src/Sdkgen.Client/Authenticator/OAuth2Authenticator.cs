@@ -9,7 +9,7 @@
  */
 
 using System.Collections.Specialized;
-using System.Net;
+using System.Text.Json;
 using RestSharp;
 using RestSharp.Authenticators;
 using Sdkgen.Client.Credentials;
@@ -34,9 +34,8 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
 
     protected override async ValueTask<Parameter> GetAuthenticationParameter(string accessToken)
     {
-        Token = string.IsNullOrEmpty(Token) ? await this.GetAccessToken() : Token;
-
-        return new HeaderParameter(KnownHeaders.Authorization, "Bearer " + Token);
+        // the token is requested for every call since it may be expired in the meantime
+        return new HeaderParameter(KnownHeaders.Authorization, "Bearer " + await this.GetAccessToken());
     }
 
     public String BuildRedirectUrl(string redirectUrl, List<string>? scopes, string? state)
@@ -52,11 +51,11 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
 
         if (scopes != null && scopes.Count > 0)
         {
-            builder.Add("scope", String.Join(",", scopes));
+            builder.Add("scope", String.Join(" ", scopes));
         }
         else if (this._scopes != null && this._scopes.Count > 0)
         {
-            builder.Add("scope", String.Join(",", this._scopes));
+            builder.Add("scope", String.Join(" ", this._scopes));
         }
 
         if (!String.IsNullOrEmpty(state))
@@ -64,100 +63,103 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
             builder.Add("state", state);
         }
 
-        UriBuilder uri = new UriBuilder(redirectUrl);
-        uri.Query = builder.ToString();
+        UriBuilder uri = new UriBuilder(this._credentials.AuthorizationUrl);
+        var query = uri.Query.TrimStart('?');
+        uri.Query = query.Length > 0 ? query + "&" + builder : builder.ToString();
 
-        return uri.ToString();
+        return uri.Uri.AbsoluteUri;
     }
 
-    protected AccessToken FetchAccessTokenByCode(string code)
+    public async Task<AccessToken> FetchAccessTokenByCode(string code)
     {
-        HttpBasic auth = new HttpBasic(this._credentials.ClientId, this._credentials.ClientSecret);
-
         RestRequest request = new RestRequest(this._credentials.TokenUrl, Method.Post);
-        request.AddParameter("grant_type", "authorization_code", ParameterType.RequestBody);
-        request.AddParameter("code", code, ParameterType.RequestBody);
+        request.AddParameter("grant_type", "authorization_code");
+        request.AddParameter("code", code);
 
-        return this.Request(auth, request);
+        return await this.Request(request);
     }
 
-    protected AccessToken FetchAccessTokenByClientCredentials()
+    public async Task<AccessToken> FetchAccessTokenByClientCredentials()
     {
-        HttpBasic auth = new HttpBasic(this._credentials.ClientId, this._credentials.ClientSecret);
-
         RestRequest request = new RestRequest(this._credentials.TokenUrl, Method.Post);
-        request.AddParameter("grant_type", "client_credentials", ParameterType.RequestBody);
+        request.AddParameter("grant_type", "client_credentials");
 
-        if (this._scopes != null && this._scopes.Count() > 0)
+        if (this._scopes != null && this._scopes.Count > 0)
         {
-            request.AddParameter("scope", String.Join(",", this._scopes), ParameterType.RequestBody);
+            request.AddParameter("scope", String.Join(" ", this._scopes));
         }
 
-        return this.Request(auth, request);
+        return await this.Request(request);
     }
 
-    protected async Task<AccessToken> FetchAccessTokenByRefresh(string refreshToken)
+    public async Task<AccessToken> FetchAccessTokenByRefresh(string refreshToken)
     {
-        HttpBearer auth = new HttpBearer(await this.GetAccessToken(false, 0));
-
         RestRequest request = new RestRequest(this._credentials.TokenUrl, Method.Post);
-        request.AddParameter("grant_type", "refresh_token", ParameterType.RequestBody);
-        request.AddParameter("refresh_token", refreshToken, ParameterType.RequestBody);
+        request.AddParameter("grant_type", "refresh_token");
+        request.AddParameter("refresh_token", refreshToken);
 
-        return this.Request(auth, request);
+        // the server may not issue a new refresh token, in this case we keep the current one
+        return await this.Request(request, refreshToken);
     }
 
     protected async Task<string> GetAccessToken(bool automaticRefresh = true, int expireThreshold = EXPIRE_THRESHOLD)
     {
         long timestamp = DateTimeOffset.Now.ToUnixTimeSeconds();
 
-        AccessToken? accessToken = this._tokenStore.Get();
-        if ((accessToken == null || accessToken.GetExpiresInTimestamp() < timestamp))
-        {
-            accessToken = this.FetchAccessTokenByClientCredentials();
-        }
-
-        if (accessToken == null)
-        {
-            throw new FoundNoAccessTokenException("Found no access token, please obtain an access token before making a request");
-        }
-
+        AccessToken accessToken = this._tokenStore.Get() ?? await this.FetchAccessTokenByClientCredentials();
         if (accessToken.GetExpiresInTimestamp() > (timestamp + expireThreshold))
         {
             return accessToken.Token;
         }
 
-        if (automaticRefresh && accessToken.HasRefreshToken())
+        if (automaticRefresh && !String.IsNullOrEmpty(accessToken.RefreshToken))
         {
             accessToken = await this.FetchAccessTokenByRefresh(accessToken.RefreshToken);
+        }
+        else if (accessToken.GetExpiresInTimestamp() <= timestamp)
+        {
+            accessToken = await this.FetchAccessTokenByClientCredentials();
         }
 
         return accessToken.Token;
     }
 
-    private AccessToken ParseTokenResponse(RestResponse<AccessToken> response)
+    private AccessToken ParseTokenResponse(RestResponse response, string? currentRefreshToken)
     {
+        if (response.StatusCode == 0)
+        {
+            throw new AccessTokenRequestException("Could not request access token: " + response.ErrorMessage, response.ErrorException!);
+        }
+
+        if (!response.IsSuccessful)
+        {
+            throw new InvalidAccessTokenException("Could not obtain access token, the server returned the status code " + (int) response.StatusCode);
+        }
+
+        AccessToken? token;
         try
         {
-            if (response.StatusCode != HttpStatusCode.OK)
-            {
-                throw new InvalidAccessTokenException("Could not obtain access token");
-            }
-
-            AccessToken? accessToken = response.Data;
-            if (accessToken == null)
-            {
-                throw new InvalidAccessTokenException("Could not obtain access token");
-            }
-
-            this._tokenStore.Persist(accessToken);
-
-            return accessToken;
+            token = JsonSerializer.Deserialize<AccessToken>(response.Content ?? "");
         }
-        catch (IOException e)
+        catch (JsonException e)
         {
             throw new AccessTokenRequestException("Could not parse access token response " + e.Message, e);
         }
+
+        if (token == null || String.IsNullOrEmpty(token.Token))
+        {
+            throw new InvalidAccessTokenException("The token response contains no access token");
+        }
+
+        // the lifetime is stored as timestamp since we need to know later on whether the token is expired
+        long expiresIn = token.ExpiresIn > 0 ? token.GetExpiresInTimestamp() : 0;
+        string? refreshToken = token.HasRefreshToken() ? token.RefreshToken : currentRefreshToken;
+
+        token = new AccessToken(token.Token, token.TokenType, expiresIn, refreshToken, token.Scope);
+
+        this._tokenStore.Persist(token);
+
+        return token;
     }
 
     private RestClient NewHttpClient(ICredentials credentials)
@@ -165,13 +167,13 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
         return (new HttpClientFactory(AuthenticatorFactory.Factory(credentials))).Factory();
     }
 
-    private AccessToken Request(ICredentials credentials, RestRequest request)
+    private async Task<AccessToken> Request(RestRequest request, string? currentRefreshToken = null)
     {
-        RestClient httpClient = this.NewHttpClient(credentials);
-        RestResponse<AccessToken> response = httpClient.Execute<AccessToken>(request);
+        HttpBasic credentials = new HttpBasic(this._credentials.ClientId, this._credentials.ClientSecret);
 
-        AccessToken token = this.ParseTokenResponse(response);
+        using RestClient httpClient = this.NewHttpClient(credentials);
+        RestResponse response = await httpClient.ExecuteAsync(request);
 
-        return token;
+        return this.ParseTokenResponse(response, currentRefreshToken);
     }
 }

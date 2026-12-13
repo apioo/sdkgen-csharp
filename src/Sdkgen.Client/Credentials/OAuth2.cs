@@ -19,7 +19,7 @@ public class OAuth2 : ICredentials
         ClientSecret = clientSecret;
         TokenUrl = tokenUrl;
         AuthorizationUrl = authorizationUrl;
-        TokenStore = tokenStore;
+        TokenStore = tokenStore ?? new TokenStore.MemoryTokenStore();
         Scopes = scopes;
     }
 
