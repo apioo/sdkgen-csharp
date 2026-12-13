@@ -87,6 +87,33 @@ public class ParserTest
         Assert.That(queryParams[8].Value, Is.EqualTo("foo"));
     }
     
+    [Test]
+    public void TestUrlEncoding()
+    {
+        Parser parser = new Parser("https://api.acme.com");
+
+        Assert.That(parser.Url("/foo/{bar}", this.NewMap("bar", "a/b c?d#e%f:g")), Is.EqualTo("https://api.acme.com/foo/a%2Fb%20c%3Fd%23e%25f:g"));
+    }
+
+    [Test]
+    public void TestQueryTypes()
+    {
+        Parser parser = new Parser("https://api.acme.com/");
+
+        Dictionary<string, object?> map = new();
+        map.Add("double", 13.375);
+        map.Add("long", 9000000000L);
+        map.Add("list", new List<string> { "a", "b" });
+
+        RestRequest request = new RestRequest();
+        parser.Query(request, map);
+
+        var queryParams = new List<Parameter>(request.Parameters);
+        Assert.That(queryParams[0].Value, Is.EqualTo("13.375"));
+        Assert.That(queryParams[1].Value, Is.EqualTo("9000000000"));
+        Assert.That(queryParams[2].Value, Is.EqualTo("a,b"));
+    }
+
     private Dictionary<string, object?> NewMap(string key, object? value) {
         Dictionary<string, object?> map = new();
         map.Add(key, value);
