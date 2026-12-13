@@ -8,7 +8,9 @@
  * file that was distributed with this source code.
  */
 
+using System.Collections;
 using System.Globalization;
+using System.Text;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -123,7 +125,7 @@ public class Parser
 
             if (name != null && parameters.ContainsKey(name))
             {
-                result.Add(this.ToString(parameters[name]));
+                result.Add(this.EncodePathSegment(this.ToString(parameters[name])));
             }
             else
             {
@@ -140,42 +142,64 @@ public class Parser
         {
             return "";
         }
-        else if (value is string)
+        else if (value is string text)
         {
-            return value.ToString() ?? "";
+            return text;
         }
-        else if (value is float)
+        else if (value is bool flag)
         {
-            return ((float) value).ToString("0.00", CultureInfo.InvariantCulture);
+            return flag ? "1" : "0";
         }
-        else if (value is double)
+        else if (value is DateOnly date)
         {
-            return ((double) value).ToString("0.00", CultureInfo.InvariantCulture);
+            return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
-        else if (value is int)
+        else if (value is DateTime dateTime)
         {
-            return value.ToString() ?? "";
+            return dateTime.ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture);
         }
-        else if (value is bool)
+        else if (value is DateTimeOffset dateTimeOffset)
         {
-            return value.Equals(true) ? "1" : "0";
+            return dateTimeOffset.ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture);
         }
-        else if (value is DateOnly)
+        else if (value is TimeOnly time)
         {
-            return ((DateOnly) value).ToString("yyyy-MM-dd");
+            return time.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         }
-        else if (value is DateTime)
+        else if (value is IFormattable number)
         {
-            return ((DateTime) value).ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture);
+            return number.ToString(null, CultureInfo.InvariantCulture);
         }
-        else if (value is TimeOnly)
+        else if (value is IEnumerable collection)
         {
-            return ((TimeOnly) value).ToString("HH:mm:ss");
+            return String.Join(",", collection.Cast<object?>().Select(this.ToString));
         }
         else
         {
             return "";
         }
+    }
+
+    /// <summary>
+    /// Percent encodes a value so that it is used as exactly one path segment
+    /// </summary>
+    private string EncodePathSegment(string value)
+    {
+        StringBuilder result = new StringBuilder();
+        foreach (byte b in Encoding.UTF8.GetBytes(value))
+        {
+            char c = (char) b;
+            if (char.IsAsciiLetterOrDigit(c) || "-._~!$&'()*+,;=:@".Contains(c))
+            {
+                result.Append(c);
+            }
+            else
+            {
+                result.Append('%').Append(b.ToString("X2"));
+            }
+        }
+
+        return result.ToString();
     }
 
     private string NormalizeBaseUrl(string baseUrl) {
