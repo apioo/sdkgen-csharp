@@ -51,6 +51,8 @@ public class FileTokenStore : ITokenStore
 
     private string GetFileName()
     {
-        return this._cacheDir + "/" + this._fileName + ".json";
+        var directory = String.IsNullOrEmpty(this._cacheDir) ? Path.GetTempPath() : this._cacheDir;
+
+        return Path.Combine(directory, this._fileName + ".json");
     }
 }
