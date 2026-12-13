@@ -23,7 +23,7 @@ public class ProductTag : TagAbstract {
     /**
      * Returns a collection
      */
-    public async Task<TestResponse> GetAll(int startIndex, int count, string search)
+    public async Task<TestResponse> GetAll(int? startIndex = null, int? count = null, string? search = null)
     {
         Dictionary<string, object?> pathParams = new();
 
