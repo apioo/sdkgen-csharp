@@ -39,7 +39,8 @@ public class HttpClientFactory
         };
 
         RestClient client = new RestClient(options);
-        client.AddDefaultHeader("Accept", "application/json");
+        // used in case the request has no own accept header
+        client.AcceptedContentTypes = new[] { "application/json" };
         return client;
     }
 }
