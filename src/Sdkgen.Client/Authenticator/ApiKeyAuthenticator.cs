@@ -24,6 +24,11 @@ public class ApiKeyAuthenticator : AuthenticatorBase, IAuthenticator
 
     protected override async ValueTask<Parameter> GetAuthenticationParameter(string accessToken)
     {
+        if (this._credentials.In == "query")
+        {
+            return new QueryParameter(this._credentials.Name, this._credentials.Token);
+        }
+
         return new HeaderParameter(this._credentials.Name, this._credentials.Token);
     }
 }
