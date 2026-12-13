@@ -25,7 +25,17 @@ public class FileTokenStore : ITokenStore
 
     public AccessToken? Get()
     {
+        if (!File.Exists(this.GetFileName()))
+        {
+            return null;
+        }
+
         var json = File.ReadAllText(this.GetFileName());
+        if (string.IsNullOrEmpty(json))
+        {
+            return null;
+        }
+
         return JsonSerializer.Deserialize<AccessToken>(json);
     }
 
