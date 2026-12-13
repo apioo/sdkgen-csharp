@@ -106,7 +106,13 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
     {
         long timestamp = DateTimeOffset.Now.ToUnixTimeSeconds();
 
-        AccessToken accessToken = this._tokenStore.Get() ?? await this.FetchAccessTokenByClientCredentials();
+        AccessToken? accessToken = this._tokenStore.Get();
+        if (accessToken is null)
+        {
+            // a new token is always used, even if it expires soon
+            return (await this.FetchAccessTokenByClientCredentials()).Token;
+        }
+
         if (accessToken.GetExpiresInTimestamp() > (timestamp + expireThreshold))
         {
             return accessToken.Token;
@@ -116,7 +122,7 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
         {
             accessToken = await this.FetchAccessTokenByRefresh(accessToken.RefreshToken);
         }
-        else if (accessToken.GetExpiresInTimestamp() <= timestamp)
+        else
         {
             accessToken = await this.FetchAccessTokenByClientCredentials();
         }
@@ -143,7 +149,7 @@ public class OAuth2Authenticator : AuthenticatorBase, IAuthenticator
         }
         catch (JsonException e)
         {
-            throw new AccessTokenRequestException("Could not parse access token response " + e.Message, e);
+            throw new InvalidAccessTokenException("Could not parse access token response " + e.Message, e);
         }
 
         if (token == null || String.IsNullOrEmpty(token.Token))
