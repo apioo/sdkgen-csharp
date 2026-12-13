@@ -3,6 +3,8 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 
 using Sdkgen.Client.Exception;
 
@@ -12,7 +14,7 @@ public class FormException : KnownStatusCodeException
 {
     public System.Collections.Specialized.NameValueCollection Payload;
 
-    public FormException(System.Collections.Specialized.NameValueCollection payload)
+    public FormException(System.Collections.Specialized.NameValueCollection payload) : base("The server returned an error")
     {
         this.Payload = payload;
     }

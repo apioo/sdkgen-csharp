@@ -3,32 +3,49 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 using System.Text.Json.Serialization;
+
 namespace Sdkgen.Client.Tests.Generated;
+
 public class TestRequest
 {
     [JsonPropertyName("int")]
     public int? Int { get; set; }
+
     [JsonPropertyName("float")]
     public double? Float { get; set; }
+
     [JsonPropertyName("string")]
     public string? String { get; set; }
+
     [JsonPropertyName("bool")]
     public bool? Bool { get; set; }
+
     [JsonPropertyName("dateString")]
     public System.DateOnly? DateString { get; set; }
+
     [JsonPropertyName("dateTimeString")]
     public System.DateTime? DateTimeString { get; set; }
+
     [JsonPropertyName("timeString")]
     public System.TimeOnly? TimeString { get; set; }
+
     [JsonPropertyName("arrayScalar")]
     public System.Collections.Generic.List<string>? ArrayScalar { get; set; }
+
     [JsonPropertyName("arrayObject")]
     public System.Collections.Generic.List<TestObject>? ArrayObject { get; set; }
+
     [JsonPropertyName("mapScalar")]
     public TestMapScalar? MapScalar { get; set; }
+
     [JsonPropertyName("mapObject")]
     public TestMapObject? MapObject { get; set; }
+
     [JsonPropertyName("object")]
     public TestObject? Object { get; set; }
+
 }
+

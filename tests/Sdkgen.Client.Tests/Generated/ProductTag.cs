@@ -3,6 +3,8 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 
 using System.Collections.Generic;
 using System.Text.Json;
@@ -17,7 +19,6 @@ public class ProductTag : TagAbstract {
     public ProductTag(RestClient httpClient, Parser parser): base(httpClient, parser)
     {
     }
-
 
     /**
      * Returns a collection
@@ -38,6 +39,11 @@ public class ProductTag : TagAbstract {
 
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -62,11 +68,16 @@ public class ProductTag : TagAbstract {
 
         RestRequest request = new(this.Parser.Url("/anything", pathParams), Method.Post);
         this.Parser.Query(request, queryParams, queryStructNames);
-        request.AddJsonBody(JsonSerializer.Serialize(payload));
+        request.AddJsonBody(JsonSerializer.Serialize(payload, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }));
 
         request.AddOrUpdateHeader("Content-Type", "application/json");
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -99,11 +110,16 @@ public class ProductTag : TagAbstract {
 
         RestRequest request = new(this.Parser.Url("/anything/:id", pathParams), Method.Put);
         this.Parser.Query(request, queryParams, queryStructNames);
-        request.AddJsonBody(JsonSerializer.Serialize(payload));
+        request.AddJsonBody(JsonSerializer.Serialize(payload, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }));
 
         request.AddOrUpdateHeader("Content-Type", "application/json");
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -129,11 +145,16 @@ public class ProductTag : TagAbstract {
 
         RestRequest request = new(this.Parser.Url("/anything/:id", pathParams), Method.Patch);
         this.Parser.Query(request, queryParams, queryStructNames);
-        request.AddJsonBody(JsonSerializer.Serialize(payload));
+        request.AddJsonBody(JsonSerializer.Serialize(payload, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }));
 
         request.AddOrUpdateHeader("Content-Type", "application/json");
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -162,6 +183,11 @@ public class ProductTag : TagAbstract {
 
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -192,6 +218,11 @@ public class ProductTag : TagAbstract {
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
 
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
+
         if (response.IsSuccessful)
         {
             var data = this.Parser.Parse<TestResponse>(response.Content);
@@ -202,7 +233,7 @@ public class ProductTag : TagAbstract {
         var statusCode = (int) response.StatusCode;
         if (statusCode == 500)
         {
-            var data = response.RawBytes;
+            var data = response.RawBytes ?? System.Array.Empty<byte>();
 
             throw new BinaryException(data);
         }
@@ -224,11 +255,16 @@ public class ProductTag : TagAbstract {
         this.Parser.Query(request, queryParams, queryStructNames);
         var postValues = System.Web.HttpUtility.ParseQueryString("");
         postValues.Add(payload);
-        request.AddParameter("application/x-www-form-urlencoded", postValues.ToString(), ParameterType.RequestBody);
+        request.AddParameter("application/x-www-form-urlencoded", postValues.ToString() ?? "", ParameterType.RequestBody);
 
         request.AddOrUpdateHeader("Content-Type", "application/x-www-form-urlencoded");
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -240,7 +276,7 @@ public class ProductTag : TagAbstract {
         var statusCode = (int) response.StatusCode;
         if (statusCode == 500)
         {
-            var data = System.Web.HttpUtility.ParseQueryString(response.Content);
+            var data = System.Web.HttpUtility.ParseQueryString(response.Content ?? "");
 
             throw new FormException(data);
         }
@@ -260,11 +296,16 @@ public class ProductTag : TagAbstract {
 
         RestRequest request = new(this.Parser.Url("/anything/json", pathParams), Method.Post);
         this.Parser.Query(request, queryParams, queryStructNames);
-        request.AddJsonBody(JsonSerializer.Serialize(payload));
+        request.AddJsonBody(JsonSerializer.Serialize(payload, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }));
 
         request.AddOrUpdateHeader("Content-Type", "application/json");
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -276,7 +317,7 @@ public class ProductTag : TagAbstract {
         var statusCode = (int) response.StatusCode;
         if (statusCode == 500)
         {
-            var data = System.Text.Json.JsonSerializer.Deserialize<object>(response.Content ?? "");
+            var data = this.Parser.Parse<object>(response.Content);
 
             throw new JsonException(data);
         }
@@ -304,16 +345,21 @@ public class ProductTag : TagAbstract {
             }
             else if (part.Value.Bytes != null)
             {
-                request.AddFile(part.Key, part.Value.Bytes, part.Value.FileName, part.Value.ContentType, part.Value.Options);
+                request.AddFile(part.Key, part.Value.Bytes, part.Value.FileName!, part.Value.ContentType, part.Value.Options);
             }
             else if (part.Value.GetFile != null)
             {
-                request.AddFile(part.Key, part.Value.GetFile, part.Value.FileName, part.Value.ContentType, part.Value.Options);
+                request.AddFile(part.Key, part.Value.GetFile, part.Value.FileName!, part.Value.ContentType, part.Value.Options);
             }
         }
 
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {
@@ -352,6 +398,11 @@ public class ProductTag : TagAbstract {
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
 
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
+
         if (response.IsSuccessful)
         {
             var data = this.Parser.Parse<TestResponse>(response.Content);
@@ -362,9 +413,9 @@ public class ProductTag : TagAbstract {
         var statusCode = (int) response.StatusCode;
         if (statusCode == 500)
         {
-            var data = response.Content;
+            var data = response.Content ?? "";
 
-            throw new TextException(data ?? "");
+            throw new TextException(data);
         }
 
         throw new UnknownStatusCodeException("The server returned an unknown status code: " + statusCode);
@@ -387,6 +438,11 @@ public class ProductTag : TagAbstract {
         request.AddOrUpdateHeader("Content-Type", "application/xml");
 
         RestResponse response = await this.HttpClient.ExecuteAsync(request);
+
+        if (response.StatusCode == 0)
+        {
+            throw new ClientException("Could not send the request: " + response.ErrorMessage, response.ErrorException!);
+        }
 
         if (response.IsSuccessful)
         {

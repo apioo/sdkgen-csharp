@@ -3,6 +3,8 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 
 using Sdkgen.Client.Exception;
 
@@ -12,7 +14,7 @@ public class TestResponseException : KnownStatusCodeException
 {
     public TestResponse Payload;
 
-    public TestResponseException(TestResponse payload)
+    public TestResponseException(TestResponse payload) : base("The server returned an error")
     {
         this.Payload = payload;
     }

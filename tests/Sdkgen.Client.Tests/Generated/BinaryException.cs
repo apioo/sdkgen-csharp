@@ -3,6 +3,8 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 
 using Sdkgen.Client.Exception;
 
@@ -12,7 +14,7 @@ public class BinaryException : KnownStatusCodeException
 {
     public byte[] Payload;
 
-    public BinaryException(byte[] payload)
+    public BinaryException(byte[] payload) : base("The server returned an error")
     {
         this.Payload = payload;
     }

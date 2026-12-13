@@ -3,6 +3,8 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 
 using Sdkgen.Client.Exception;
 
@@ -12,7 +14,7 @@ public class MultipartException : KnownStatusCodeException
 {
     public Sdkgen.Client.Multipart Payload;
 
-    public MultipartException(Sdkgen.Client.Multipart payload)
+    public MultipartException(Sdkgen.Client.Multipart payload) : base("The server returned an error")
     {
         this.Payload = payload;
     }

@@ -3,9 +3,14 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 using System.Text.Json.Serialization;
 using System.Collections.Generic;
+
 namespace Sdkgen.Client.Tests.Generated;
+
 public class TestMapScalar : Dictionary<string, string>
 {
 }
+

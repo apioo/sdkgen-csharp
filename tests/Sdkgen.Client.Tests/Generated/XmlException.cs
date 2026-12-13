@@ -3,6 +3,8 @@
  * @see https://sdkgen.app
  */
 
+#nullable enable
+
 
 using Sdkgen.Client.Exception;
 
@@ -12,7 +14,7 @@ public class XmlException : KnownStatusCodeException
 {
     public string Payload;
 
-    public XmlException(string payload)
+    public XmlException(string payload) : base("The server returned an error")
     {
         this.Payload = payload;
     }
