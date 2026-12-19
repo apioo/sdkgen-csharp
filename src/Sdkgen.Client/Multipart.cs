@@ -36,6 +36,14 @@ public class Multipart
         this.parts.Add(name, new Part(getFile, fileName, contentType, options));
     }
 
+    /// <summary>
+    /// Adds a plain form field
+    /// </summary>
+    public void AddField(string name, string value)
+    {
+        this.parts.Add(name, new Part { Value = value });
+    }
+
     public Dictionary<string, Part> GetParts()
     {
         return this.parts;
@@ -49,6 +57,11 @@ public class Multipart
         public ContentType? ContentType { get; set; }
         public FileParameterOptions? Options { get; set; }
         public string? FileName { get; set; }
+        public string? Value { get; set; }
+
+        internal Part()
+        {
+        }
 
         public Part(string path, ContentType? contentType = null, FileParameterOptions? options = null)
         {
